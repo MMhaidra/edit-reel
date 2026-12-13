@@ -476,20 +476,6 @@ If you find edit-reel useful for your content creation or agent workflows, pleas
 
 ---
 
-## Citation
-
-If you use edit-reel in your research, academic publications, or production frameworks, please cite it as follows:
-
-```bibtex
-@software{mhaidra2026editreel,
-  author = {Mhaidra, Mohammed},
-  title = {edit-reel: Autonomous Open-Source AI Video Editor & Auto Subtitles Generator},
-  year = {2026},
-  url = {https://github.com/MMhaidra/edit-reel},
-  version = {1.0.0}
-}
-```
-
 ---
 
 ## Community and Launch Playbook
