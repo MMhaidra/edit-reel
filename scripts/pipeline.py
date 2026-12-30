@@ -36,6 +36,7 @@ import subprocess
 from pathlib import Path
 import numpy as np
 
+VERSION = "1.1.0"
 SCRIPTS_DIR = Path(__file__).resolve().parent
 DEFAULT_REELS_DIR = Path.home() / "Desktop" / "projects" / "reels_IG"
 VENV_PYTHON = Path(__file__).resolve().parent.parent / ".venv" / "bin" / "python3"
@@ -528,6 +529,145 @@ def write_reel_summary_txt(output_dir, video_filename, sb_data, lang, design="pa
             mf.write("\n" + block)
 
 
+def format_srt_timestamp(seconds: float) -> str:
+    """Convert non-negative seconds to SRT timestamp format HH:MM:SS,mmm."""
+    total_ms = int(round(max(0.0, float(seconds)) * 1000.0))
+    hours, rem = divmod(total_ms, 3_600_000)
+    minutes, rem = divmod(rem, 60_000)
+    secs, ms = divmod(rem, 1000)
+    return f"{hours:02d}:{minutes:02d}:{secs:02d},{ms:03d}"
+
+
+def export_srt_subtitles(
+    transcript_json: Path,
+    srt_path: Path,
+    max_words_per_cue: int = 5,
+    max_duration: float = 3.2,
+) -> int:
+    """Export aligned transcript words to a UTF-8 .srt subtitle file. Returns cue count."""
+    with open(transcript_json, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    raw_words = data.get("words") or []
+    words = []
+    for item in raw_words:
+        if not isinstance(item, dict):
+            continue
+        text = str(item.get("word", "")).strip()
+        if not text:
+            continue
+        try:
+            start = max(0.0, float(item.get("start", 0.0)))
+            end = max(start + 0.05, float(item.get("end", start + 0.1)))
+        except (TypeError, ValueError):
+            continue
+        words.append({"word": text, "start": start, "end": end})
+
+    cues = []
+    bucket = []
+    for idx, w in enumerate(words):
+        bucket.append(w)
+        next_w = words[idx + 1] if idx + 1 < len(words) else None
+        gap = (next_w["start"] - w["end"]) if next_w else 999.0
+        dur = w["end"] - bucket[0]["start"]
+        ends_sentence = w["word"][-1] in ".?!؟"
+        if (
+            next_w is None
+            or len(bucket) >= max_words_per_cue
+            or ends_sentence
+            or gap > 0.65
+            or dur >= max_duration
+        ):
+            cue_text = " ".join(tok["word"] for tok in bucket)
+            cue_start = bucket[0]["start"]
+            cue_end = max(cue_start + 0.05, bucket[-1]["end"])
+            cues.append((cue_start, cue_end, cue_text))
+            bucket = []
+
+    srt_path = Path(srt_path)
+    srt_path.parent.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for i, (st, et, txt) in enumerate(cues, start=1):
+        lines.append(str(i))
+        lines.append(f"{format_srt_timestamp(st)} --> {format_srt_timestamp(et)}")
+        lines.append(txt)
+        lines.append("")
+    srt_path.write_text("\n".join(lines), encoding="utf-8")
+    return len(cues)
+
+
+def run_doctor() -> int:
+    """Validate local environment, binaries, Python packages, models, and optional tools."""
+    import importlib
+
+    print(f"edit-reel v{VERSION} environment check")
+    print("=" * 48)
+    missing_required = 0
+
+    py_ok = sys.version_info >= (3, 9)
+    py_ver = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
+    if py_ok:
+        print(f"[OK] Python {py_ver} (>= 3.9)")
+    else:
+        print(f"[MISSING] Python {py_ver} (requires >= 3.9)")
+        missing_required += 1
+
+    for tool in ("ffmpeg", "ffprobe"):
+        path = shutil.which(tool)
+        if path:
+            print(f"[OK] {tool}: {path}")
+        else:
+            print(f"[MISSING] {tool} not found on PATH")
+            missing_required += 1
+
+    for mod in ("PIL", "numpy", "cv2", "mediapipe", "faster_whisper", "tqdm"):
+        try:
+            importlib.import_module(mod)
+            print(f"[OK] Python package: {mod}")
+        except Exception as exc:
+            print(f"[MISSING] Python package: {mod} ({exc})")
+            missing_required += 1
+
+    try:
+        importlib.import_module("docx")
+        print("[OK] Optional python-docx: available")
+    except Exception:
+        print("[WARN] Optional python-docx not installed (.docx companion script import unavailable)")
+
+    model_path = SKILL_ROOT / "models" / "selfie_segmenter.tflite"
+    if model_path.exists():
+        print(f"[OK] Vision model: {model_path}")
+    else:
+        print(f"[MISSING] Vision model: {model_path}")
+        missing_required += 1
+
+    sfx_dir = SKILL_ROOT / "motion_library" / "sfx"
+    if sfx_dir.is_dir() and any(sfx_dir.iterdir()):
+        print(f"[OK] SFX library: {sfx_dir}")
+    else:
+        print(f"[MISSING] SFX library: {sfx_dir}")
+        missing_required += 1
+
+    yt_dlp = shutil.which("yt-dlp")
+    if yt_dlp:
+        print(f"[OK] Optional yt-dlp: {yt_dlp}")
+    else:
+        print("[WARN] Optional yt-dlp not found on PATH (reference downloader unavailable)")
+
+    hyperframes = shutil.which("hyperframes") or shutil.which("npx")
+    if hyperframes:
+        print(f"[OK] Optional hyperframes/npx: {hyperframes}")
+    else:
+        print("[WARN] Optional hyperframes/npx not found on PATH (secondary glass renderer unavailable)")
+
+    print("=" * 48)
+    if missing_required:
+        print(f"Doctor failed with {missing_required} missing required item(s).")
+        return 1
+    print("Doctor passed: all required dependencies are ready.")
+    return 0
+
+
 def process_video(
     video_path,
     output_dir,
@@ -540,6 +680,8 @@ def process_video(
     speaker_style="auto",
     show_hook_stamp=True,
     subtitle_style="editorial",
+    export_srt=False,
+    plan_only=False,
 ):
     video_path = Path(video_path).resolve()
     output_dir = Path(output_dir).resolve()
@@ -611,6 +753,35 @@ def process_video(
             "-l", lang
         ], "Step 2b: Beat Mapping & English Study Citations")
 
+    if plan_only:
+        sb_preview = {}
+        if storyboard_json.exists():
+            try:
+                with open(storyboard_json, "r", encoding="utf-8") as f:
+                    sb_preview = json.load(f)
+            except Exception as e:
+                print(f"[pipeline] Plan-only storyboard read note: {e}")
+
+        if export_srt and transcript_json.exists():
+            srt_out = output_dir / f"{video_path.stem}.srt"
+            cue_count = export_srt_subtitles(transcript_json, srt_out)
+            print(f"[pipeline] Exported {cue_count} SRT subtitle cue(s) to: {srt_out}")
+
+        print("\n" + "=" * 72)
+        print(f"PLAN-ONLY BEAT MAP ({video_path.name} | lang={lang})")
+        print("=" * 72)
+        print(f"{'START':>7}  {'END':>7}  {'TEMPLATE':<24}  HEADLINE")
+        print("-" * 72)
+        for cue in sb_preview.get("storyboard", []):
+            st = float(cue.get("start_time", 0.0))
+            et = float(cue.get("end_time", 0.0))
+            tmpl = str(cue.get("template") or cue.get("animation_type") or "")
+            headline = str(cue.get("headline") or cue.get("idea") or "")
+            print(f"{st:6.2f}s  {et:6.2f}s  {tmpl:<24}  {headline}")
+        print("=" * 72)
+        print(f"Storyboard JSON: {storyboard_json}")
+        return storyboard_json
+
     # Step 3: Render Master Reel (Default: "paper"; Optional: "classic-paper" or "glass")
     if design == "glass":
         print_progress_bar(4, 7, f"Step 3: Rendering Obsidian Glass & HyperFrames Master Reel ({lang})...")
@@ -681,6 +852,14 @@ def process_video(
     except Exception as e:
         print(f"[pipeline] Summary txt note: {e}")
 
+    if export_srt and transcript_json.exists():
+        try:
+            srt_out = output_dir / f"{Path(friendly_name).stem}.srt"
+            cue_count = export_srt_subtitles(transcript_json, srt_out)
+            print(f"[pipeline] Exported {cue_count} SRT subtitle cue(s) to: {srt_out}")
+        except Exception as e:
+            print(f"[pipeline] SRT export note: {e}")
+
     for stray in output_dir.glob(f"{video_path.stem}_PROD_REEL.*"):
         if stray.suffix.lower() != ".mp4":
             try:
@@ -697,20 +876,28 @@ def process_video(
 
 def main():
     parser = argparse.ArgumentParser(description="Autonomous 5-Step Instagram Reel Production Pipeline.")
+    parser.add_argument("--version", action="version", version=f"edit-reel {VERSION}")
+    parser.add_argument("--doctor", action="store_true", help="Check local dependencies, FFmpeg, packages, models, and optional tools")
     parser.add_argument("--input", "-i", help="Path to single raw video file")
     parser.add_argument("--input-folder", "-f", default=str(DEFAULT_REELS_DIR), help="Folder with raw videos")
     parser.add_argument("--output-dir", "-o", default=str(DEFAULT_REELS_DIR / "edited_output"), help="Output directory")
-    parser.add_argument("--lang", "-l", default="en", choices=["en", "darija", "ary"], help="Language: en or darija")
+    parser.add_argument("--lang", "-l", default="en", help="Language code (e.g. en, es, fr, de, ar, zh, hi, pt, ja, it, ru, ko, darija, ary)")
     parser.add_argument("--design", default="paper", choices=["paper", "classic-paper", "glass"], help="Visual design style (default: paper)")
     parser.add_argument("--speaker-style", default="auto", choices=["auto", "popout", "cutout"], help="Speaker split-screen framing: 3D popout card or full torso cutout")
     parser.add_argument("--subtitle-style", default="editorial", choices=["editorial", "bold-stroke"], help="Subtitle aesthetic: clean editorial shadow or bold thick stroke")
     parser.add_argument("--no-hook-stamp", action="store_true", help="Disable State 1 opening hook stamp above head")
+    parser.add_argument("--export-srt", action="store_true", help="Export UTF-8 .srt subtitles alongside the rendered output")
+    parser.add_argument("--plan-only", action="store_true", help="Run Steps 1-2b (cut, alignment, storyboard) without rendering final MP4")
     parser.add_argument("--script", "-s", default=None, help="Optional path to reference script file (.txt, .md, .docx)")
     parser.add_argument("--script-text", default=None, help="Optional inline reference script text")
     parser.add_argument("--bgm-vol", type=float, default=0.045, help="Background music volume (default: 0.045)")
     parser.add_argument("--no-cache", action="store_true", help="Force re-rendering without cache")
     args = parser.parse_args()
 
+    if args.doctor:
+        sys.exit(run_doctor())
+
+    lang = args.lang.strip().lower()
     use_cache = not args.no_cache
     show_hook_stamp = not args.no_hook_stamp
 
@@ -718,7 +905,7 @@ def main():
         process_video(
             args.input,
             args.output_dir,
-            args.lang,
+            lang,
             script=args.script,
             script_text=args.script_text,
             bgm_vol=args.bgm_vol,
@@ -727,6 +914,8 @@ def main():
             speaker_style=args.speaker_style,
             show_hook_stamp=show_hook_stamp,
             subtitle_style=args.subtitle_style,
+            export_srt=args.export_srt,
+            plan_only=args.plan_only,
         )
     else:
         folder = Path(args.input_folder)
@@ -751,7 +940,7 @@ def main():
             process_video(
                 v,
                 args.output_dir,
-                args.lang,
+                lang,
                 script=args.script,
                 script_text=args.script_text,
                 bgm_vol=args.bgm_vol,
@@ -760,6 +949,8 @@ def main():
                 speaker_style=args.speaker_style,
                 show_hook_stamp=show_hook_stamp,
                 subtitle_style=args.subtitle_style,
+                export_srt=args.export_srt,
+                plan_only=args.plan_only,
             )
 
 

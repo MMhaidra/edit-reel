@@ -186,15 +186,30 @@ The repository includes [`.cursorrules`](.cursorrules) configuring code style, s
 
 Official production releases and downloadable archives:
 
-- **Latest Stable Release**: [v1.0.0](https://github.com/MMhaidra/edit-reel/releases/tag/v1.0.0)
-- **Source Code (tar.gz)**: [edit-reel-1.0.0.tar.gz](https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.0.0.tar.gz)
-- **Source Code (zip)**: [edit-reel-1.0.0.zip](https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.0.0.zip)
+- **Latest Stable Release**: [v1.1.0](https://github.com/MMhaidra/edit-reel/releases/tag/v1.1.0) ([Changelog](CHANGELOG.md))
+- **Source Code (tar.gz)**: [edit-reel-1.1.0.tar.gz](https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.1.0.tar.gz)
+- **Source Code (zip)**: [edit-reel-1.1.0.zip](https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.1.0.zip)
+- **Previous Release**: [v1.0.0](https://github.com/MMhaidra/edit-reel/releases/tag/v1.0.0)
 
 To download and extract the release:
 ```bash
-curl -fsSL https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.0.0.tar.gz | tar -xz
-cd edit-reel-1.0.0
+curl -fsSL https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.1.0.tar.gz | tar -xz
+cd edit-reel-1.1.0
 ```
+
+### What's New in v1.1.0
+
+- **3D Pop-Out Speaker Card & Editorial Paper Beats**: Elevated rounded speaker card (`--speaker-style popout|cutout`) with warm alabaster canvas (`#F3F0E8`), hook stamps (`--no-hook-stamp`), trend curves, archival Georgia Serif highlighted excerpts, layered stack plates, benchmark bars, label sliders, and full-canvas 2-column comparisons.
+- **Selectable Design & Subtitle Modes**: Choose `--design paper|classic-paper|glass` and `--subtitle-style editorial|bold-stroke`.
+- **New CLI Productivity Flags**:
+  - `--doctor`: Verify local Python version, `ffmpeg`/`ffprobe`, core packages, bundled MediaPipe model, SFX library, and optional `yt-dlp` / `hyperframes` tools.
+  - `--export-srt`: Export UTF-8 `.srt` sidecar subtitles alongside rendered MP4s (or during `--plan-only`).
+  - `--plan-only`: Generate the cut, transcript alignment, and storyboard beat table without rendering the final video.
+  - `--version`: Display `edit-reel 1.1.0`.
+- **Unlocked Multilingual CLI**: `--lang` now accepts any ISO language code (`en`, `es`, `fr`, `de`, `ar`, `zh`, `hi`, `pt`, `ja`, `it`, `ru`, `ko`, `darija`, `ary`) instead of restricting CLI validation.
+- **Optional Free Secondary Tools**: Built-in `yt-dlp` reference downloader (`scripts/download_ref.py`) and `HyperFrames` secondary glass renderer (`scripts/hyperframes_engine.py`).
+- **Auto Descriptive Exports & Summary Files**: Outputs cleanly titled MP4 filenames plus per-reel and cumulative `*_summary_and_titles.txt` deliverables.
+- **Refined Audio Chain & CI Tests**: Updated transparent vocal mastering chain (`highpass=f=75`, `lowpass=f=14000`, `afftdn=nr=10:nf=-52:tn=1:gs=5`, `-11.5 LUFS`) and added automated unit tests in `tests/test_v1_1_core.py`.
 
 ---
 
@@ -306,16 +321,16 @@ Every video rendered by edit-reel passes through an automated broadcast audio ma
 Raw Microphone Audio
         |
         v
-FFT Spectral Denoiser (afftdn=nr=24:nf=-48:tn=1)
+Highpass & Lowpass Filters (highpass=f=75, lowpass=f=14000)
         |
         v
-Highpass Filter (85 Hz cutoff)
+Transparent Spectral Denoiser (afftdn=nr=10:nf=-52:tn=1:gs=5)
         |
         v
-Downward Expander Gate (agate, eliminates room hiss)
+Tonal EQ (220 Hz -1.0 dB warmth cleanup, 3.8 kHz +1.5 dB presence)
         |
         v
-Studio Vocal Compressor (attack=15ms, release=100ms)
+Studio Vocal Compressor (attack=15ms, release=100ms, ratio=2.2)
         |
         v
 Broadcast Loudness Normalizer (loudnorm -> -11.5 LUFS)
@@ -473,8 +488,6 @@ If you find edit-reel useful for your content creation or agent workflows, pleas
     <img src="https://api.star-history.com/svg?repos=MMhaidra/edit-reel&type=Date" alt="edit-reel Star History Chart" width="100%" />
   </a>
 </p>
-
----
 
 ---
 

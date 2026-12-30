@@ -4,8 +4,8 @@ authors:
   - family-names: "Mhaidra"
     given-names: "Mohammed"
 title: "edit-reel: Autonomous Open-Source AI Video Editor & Auto Subtitles Generator"
-version: 1.0.0
-date-released: 2026-10-25
+version: 1.1.0
+date-released: 2026-12-30
 url: "https://github.com/MMhaidra/edit-reel"
 repository-code: "https://github.com/MMhaidra/edit-reel"
 keywords:

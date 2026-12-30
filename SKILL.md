@@ -211,6 +211,11 @@ Unless `--design glass` is explicitly requested, every pipeline run defaults to 
 - `--speaker-style {auto, popout, cutout}`: Switch between **3D Pop-Out Floating Card** (`popout`, protects hand gestures) and **Full Body Cutout** (`cutout`).
 - `--subtitle-style {editorial, bold-stroke}`: Switch between crisp soft-shadow editorial text and classic thick dark outline captions.
 - `--no-hook-stamp`: Disables the State 1 top-of-head opening typographic badge + title stamp.
+- `--export-srt`: Exports a UTF-8 `.srt` sidecar subtitle file alongside the rendered MP4 (or in `--plan-only` mode).
+- `--plan-only`: Runs Steps 1–2b (cut, alignment, and storyboard beat map) and prints a beat summary table without rendering the final MP4.
+- `--doctor`: Checks local Python version, `ffmpeg`/`ffprobe`, core Python packages, bundled Vision model, SFX library, and optional `yt-dlp` / `hyperframes` tools.
+- `--version`: Prints the current CLI version (`edit-reel 1.1.0`).
+- `--lang <code>`: Accepts any ISO language code (e.g., `en`, `es`, `fr`, `de`, `ar`, `zh`, `hi`, `pt`, `ja`, `it`, `ru`, `ko`, `darija`, `ary`).
 
 ---
 
