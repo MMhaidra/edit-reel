@@ -36,7 +36,7 @@ import subprocess
 from pathlib import Path
 import numpy as np
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 SCRIPTS_DIR = Path(__file__).resolve().parent
 DEFAULT_REELS_DIR = Path.home() / "Desktop" / "projects" / "reels_IG"
 VENV_PYTHON = Path(__file__).resolve().parent.parent / ".venv" / "bin" / "python3"

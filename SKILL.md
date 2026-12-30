@@ -214,7 +214,7 @@ Unless `--design glass` is explicitly requested, every pipeline run defaults to 
 - `--export-srt`: Exports a UTF-8 `.srt` sidecar subtitle file alongside the rendered MP4 (or in `--plan-only` mode).
 - `--plan-only`: Runs Steps 1–2b (cut, alignment, and storyboard beat map) and prints a beat summary table without rendering the final MP4.
 - `--doctor`: Checks local Python version, `ffmpeg`/`ffprobe`, core Python packages, bundled Vision model, SFX library, and optional `yt-dlp` / `hyperframes` tools.
-- `--version`: Prints the current CLI version (`edit-reel 1.1.0`).
+- `--version`: Prints the current CLI version (`edit-reel 1.1.1`).
 - `--lang <code>`: Accepts any ISO language code (e.g., `en`, `es`, `fr`, `de`, `ar`, `zh`, `hi`, `pt`, `ja`, `it`, `ru`, `ko`, `darija`, `ary`).
 
 ---

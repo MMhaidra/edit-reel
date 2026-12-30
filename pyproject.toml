@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "edit-reel"
-version = "1.1.0"
+version = "1.1.1"
 description = "Open-Source AI Video Editor & Auto Subtitles Generator for Instagram Reels, TikTok & YouTube Shorts — Autonomous Python Video Editing Agent & Skill for Claude Code, Cursor, Codex & Google Antigravity"
 readme = "README.md"
 requires-python = ">=3.10"

@@ -2,6 +2,12 @@
 
 All notable changes to `edit-reel` are documented in this file.
 
+## [1.1.1] - 2026-12-30
+
+### Changed
+- **GitHub Actions CI**: Enabled `edit-reel --version` and `python -m unittest discover -s tests -v` in `.github/workflows/ci.yml` across Python 3.10, 3.11, and 3.12.
+- **Version Metadata**: Bumped package, CLI, and documentation versions to `1.1.1`.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

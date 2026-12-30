@@ -186,15 +186,15 @@ The repository includes [`.cursorrules`](.cursorrules) configuring code style, s
 
 Official production releases and downloadable archives:
 
-- **Latest Stable Release**: [v1.1.0](https://github.com/MMhaidra/edit-reel/releases/tag/v1.1.0) ([Changelog](CHANGELOG.md))
-- **Source Code (tar.gz)**: [edit-reel-1.1.0.tar.gz](https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.1.0.tar.gz)
-- **Source Code (zip)**: [edit-reel-1.1.0.zip](https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.1.0.zip)
-- **Previous Release**: [v1.0.0](https://github.com/MMhaidra/edit-reel/releases/tag/v1.0.0)
+- **Latest Stable Release**: [v1.1.1](https://github.com/MMhaidra/edit-reel/releases/tag/v1.1.1) ([Changelog](CHANGELOG.md))
+- **Source Code (tar.gz)**: [edit-reel-1.1.1.tar.gz](https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.1.1.tar.gz)
+- **Source Code (zip)**: [edit-reel-1.1.1.zip](https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.1.1.zip)
+- **Previous Releases**: [v1.1.0](https://github.com/MMhaidra/edit-reel/releases/tag/v1.1.0), [v1.0.0](https://github.com/MMhaidra/edit-reel/releases/tag/v1.0.0)
 
 To download and extract the release:
 ```bash
-curl -fsSL https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.1.0.tar.gz | tar -xz
-cd edit-reel-1.1.0
+curl -fsSL https://github.com/MMhaidra/edit-reel/archive/refs/tags/v1.1.1.tar.gz | tar -xz
+cd edit-reel-1.1.1
 ```
 
 ### What's New in v1.1.0
@@ -205,7 +205,7 @@ cd edit-reel-1.1.0
   - `--doctor`: Verify local Python version, `ffmpeg`/`ffprobe`, core packages, bundled MediaPipe model, SFX library, and optional `yt-dlp` / `hyperframes` tools.
   - `--export-srt`: Export UTF-8 `.srt` sidecar subtitles alongside rendered MP4s (or during `--plan-only`).
   - `--plan-only`: Generate the cut, transcript alignment, and storyboard beat table without rendering the final video.
-  - `--version`: Display `edit-reel 1.1.0`.
+  - `--version`: Display `edit-reel 1.1.1`.
 - **Unlocked Multilingual CLI**: `--lang` now accepts any ISO language code (`en`, `es`, `fr`, `de`, `ar`, `zh`, `hi`, `pt`, `ja`, `it`, `ru`, `ko`, `darija`, `ary`) instead of restricting CLI validation.
 - **Optional Free Secondary Tools**: Built-in `yt-dlp` reference downloader (`scripts/download_ref.py`) and `HyperFrames` secondary glass renderer (`scripts/hyperframes_engine.py`).
 - **Auto Descriptive Exports & Summary Files**: Outputs cleanly titled MP4 filenames plus per-reel and cumulative `*_summary_and_titles.txt` deliverables.
