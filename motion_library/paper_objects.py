@@ -38,18 +38,59 @@ _SANS = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
 _SANS_BLACK = "/System/Library/Fonts/Supplemental/Arial Black.ttf"
 
 
-def tw_font(size, bold=True):
-    for idx in ([3, 2, 1, 0] if bold else [0]):
+_LINUX_MONO_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+_LINUX_MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
+_LINUX_LIB_MONO_BOLD = "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf"
+_LINUX_SANS_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+_LINUX_SANS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+_LINUX_LIB_SANS_BOLD = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+_LINUX_NOTO_SANS_BOLD = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
+_LINUX_SERIF_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
+_LINUX_SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
+_LINUX_LIB_SERIF_BOLD = "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
+_LINUX_LIB_SERIF = "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf"
+
+
+def _load_font_fallback(candidates, size):
+    """Return the first loadable TrueType/TTC font, or Pillow's default font."""
+    sz = max(1, int(size))
+    for item in candidates:
+        if isinstance(item, tuple):
+            path, index = item
+        else:
+            path, index = item, 0
         try:
-            f = ImageFont.truetype(_TW_PATH, size, index=idx)
-            return f
+            return ImageFont.truetype(path, sz, index=index)
         except Exception:
             continue
-    return ImageFont.truetype(_CB_PATH, size)
+    try:
+        return ImageFont.load_default(size=sz)
+    except TypeError:
+        return ImageFont.load_default()
+
+
+def tw_font(size, bold=True):
+    indices = [3, 2, 1, 0] if bold else [0]
+    candidates = [(_TW_PATH, idx) for idx in indices] + [
+        _CB_PATH,
+        _LINUX_MONO_BOLD if bold else _LINUX_MONO,
+        _LINUX_MONO,
+        _LINUX_LIB_MONO_BOLD,
+        _LINUX_SANS_BOLD,
+    ]
+    return _load_font_fallback(candidates, size)
 
 
 def sans_font(size, black=False):
-    return ImageFont.truetype(_SANS_BLACK if black else _SANS, size)
+    candidates = [
+        _SANS_BLACK if black else _SANS,
+        _SANS,
+        _LINUX_SANS_BOLD,
+        _LINUX_LIB_SANS_BOLD,
+        _LINUX_NOTO_SANS_BOLD,
+        _LINUX_SANS,
+    ]
+    return _load_font_fallback(candidates, size)
 
 
 # ---------------------------------------------------------------- paper
@@ -571,44 +612,58 @@ _ED_FONT_CACHE = {}
 
 
 def ed_sans(size, weight="bold"):
-    """Load crisp Apple Helvetica Neue / Avenir Next sans font with caching."""
+    """Load crisp Apple Helvetica Neue / Avenir Next sans font with cross-platform fallback."""
     key = ("sans", int(size), weight)
     if key in _ED_FONT_CACHE:
         return _ED_FONT_CACHE[key]
     idx_map = {"regular": 0, "bold": 1, "medium": 10, "black": 9, "condensed": 4}
     idx = idx_map.get(weight, 1)
-    try:
-        f = ImageFont.truetype(_HN_PATH, int(size), index=idx)
-    except Exception:
-        try:
-            f = ImageFont.truetype(_SANS_BLACK if weight == "black" else _SANS, int(size))
-        except Exception:
-            f = tw_font(int(size), bold=(weight != "regular"))
+    is_regular = weight == "regular"
+    candidates = [
+        (_HN_PATH, idx),
+        _SANS_BLACK if weight == "black" else _SANS,
+        _SANS,
+        _LINUX_SANS if is_regular else _LINUX_SANS_BOLD,
+        _LINUX_LIB_SANS_BOLD,
+        _LINUX_NOTO_SANS_BOLD,
+        _LINUX_SANS,
+    ]
+    f = _load_font_fallback(candidates, size)
     _ED_FONT_CACHE[key] = f
     return f
 
 
 def ed_serif(size, bold=False):
-    """Load crisp Georgia editorial serif font for archival book excerpts."""
+    """Load crisp Georgia editorial serif font with cross-platform fallback."""
     key = ("serif", int(size), bold)
     if key in _ED_FONT_CACHE:
         return _ED_FONT_CACHE[key]
-    path = _GEORGIA_BOLD if bold else _GEORGIA_PATH
-    try:
-        f = ImageFont.truetype(path, int(size))
-    except Exception:
-        f = tw_font(int(size), bold=bold)
+    candidates = [
+        _GEORGIA_BOLD if bold else _GEORGIA_PATH,
+        _GEORGIA_PATH,
+        _LINUX_SERIF_BOLD if bold else _LINUX_SERIF,
+        _LINUX_LIB_SERIF_BOLD if bold else _LINUX_LIB_SERIF,
+        _LINUX_SERIF,
+        _LINUX_SANS_BOLD if bold else _LINUX_SANS,
+    ]
+    f = _load_font_fallback(candidates, size)
     _ED_FONT_CACHE[key] = f
     return f
 
 
 def ar_sans(size, bold=True):
-    """Load complete Arabic + digit + Latin font (Arial Bold) with 100% Presentation Form coverage."""
+    """Load complete Arabic + digit + Latin font with cross-platform fallback."""
     key = ("ar", int(size), bold)
     if key in _ED_FONT_CACHE:
         return _ED_FONT_CACHE[key]
-    path = _SANS if bold else "/System/Library/Fonts/Supplemental/Arial.ttf"
-    f = ImageFont.truetype(path, int(size))
+    candidates = [
+        _SANS if bold else "/System/Library/Fonts/Supplemental/Arial.ttf",
+        _SANS,
+        _LINUX_SANS_BOLD if bold else _LINUX_SANS,
+        _LINUX_SANS,
+        _LINUX_LIB_SANS_BOLD,
+    ]
+    f = _load_font_fallback(candidates, size)
     _ED_FONT_CACHE[key] = f
     return f
 

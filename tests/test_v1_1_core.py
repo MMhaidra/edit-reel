@@ -163,6 +163,10 @@ class TestV11Core(unittest.TestCase):
                     prev_et = float(ordered[idx - 1]["end_time"])
                     self.assertLessEqual(prev_et, st + 1e-6)
 
+    def test_font_fallback_nonexistent(self):
+        font = V._load_font_fallback(["/nonexistent/font.ttf"], 24)
+        self.assertIsNotNone(font)
+
 
 if __name__ == "__main__":
     unittest.main()
